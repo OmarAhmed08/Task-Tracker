@@ -17,9 +17,8 @@
 ---
 
 ## Tech Stack
-*(عدل القائمة دي حسب الأدوات اللي استخدمتها فعلياً في المشروع)*
 - **Frontend:** HTML5, CSS3, JavaScript
-- **Backend:** Python, Flask *(أو احذف السطر ده لو المشروع Frontend فقط)*
+- **Backend:** Python, Flask
 - **Database / Storage:** SQLite / `localStorage`
 
 ---
