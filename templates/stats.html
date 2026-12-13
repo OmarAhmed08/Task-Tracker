@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Statistics
+{% endblock %}
+
+{% block main %}
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+        <div class="text-start">
+            <h1 class="h2 mb-1">Your Statistics</h1>
+            <div class="text-muted small">Daily performance breakdown based on the 70% completion rule</div>
+        </div>
+        <span class="badge bg-primary fs-6 px-3 py-2">
+            {{ stats.streak }} Day Streak
+        </span>
+    </div>
+
+    <div class="row justify-content-center mb-3 g-3">
+        <div class="col-sm-6 col-md-3">
+            <div class="border rounded-3 bg-light p-3 h-100">
+                <div class="text-muted small">Current Streak</div>
+                <div class="fs-4 fw-bold">{{ stats.streak }} day(s)</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="border rounded-3 bg-light p-3 h-100">
+                <div class="text-muted small">70%+ Days</div>
+                <div class="fs-4 fw-bold">{{ stats.qualified_days }} / {{ stats.recorded_days }}</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="border rounded-3 bg-light p-3 h-100">
+                <div class="text-muted small">Completed Tasks</div>
+                <div class="fs-4 fw-bold">{{ stats.done_tasks }} / {{ stats.total_tasks }}</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <div class="border rounded-3 bg-light p-3 h-100">
+                <div class="text-muted small">Avg. Daily Completion</div>
+                <div class="fs-4 fw-bold">{{ stats.avg_daily_pct }}%</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="progress mb-4" style="height: 22px;" role="progressbar" aria-valuenow="{{ stats.avg_daily_pct }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar {% if stats.avg_daily_pct >= 70 %}bg-success{% else %}bg-primary{% endif %}" style="width: {{ stats.avg_daily_pct }}%;">
+            Avg: {{ stats.avg_daily_pct }}%
+        </div>
+    </div>
+
+    {% if stats.daily_history %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle border">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-start">Date</th>
+                        <th>Completed</th>
+                        <th>Completion %</th>
+                        <th>70% Goal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in stats.daily_history %}
+                        <tr>
+                            <td class="text-start fw-medium">{{ day.task_date }}</td>
+                            <td>{{ day.done }} / {{ day.total }}</td>
+                            <td>
+                                <span class="badge {% if day.qualified %}bg-success{% else %}bg-secondary{% endif %}">
+                                    {{ day.pct }}%
+                                </span>
+                            </td>
+                            <td>
+                                {% if day.qualified %}
+                                    <span class="badge bg-success">Met (70%+)</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Not Met</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="border rounded-3 p-4 text-muted">
+            No task history recorded yet. Start completing tasks on the home page to build your statistics.
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Daily Tasks
+{% endblock %}
+
+{% block main %}
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+        <div class="text-start">
+            <h1 class="h2 mb-1">Tasks ({{ selected_date }})</h1>
+            <div class="text-muted small">
+                {% if is_today %}
+                    Today — Complete at least 70% to keep your streak
+                {% else %}
+                    Date {{ selected_date }} — Add, status &amp; delete locked outside today, name edit enabled • <a href="/">Back to today ({{ today }})</a>
+                {% endif %}
+            </div>
+        </div>
+        <span class="badge {% if goal_met_today %}bg-success{% else %}bg-secondary{% endif %} fs-6 px-3 py-2">
+            {% if goal_met_today %}70% Goal Met{% else %}70% Goal Pending{% endif %}
+        </span>
+    </div>
+
+    <form action="/" method="get" class="row justify-content-center align-items-center g-2 mb-3">
+        <div class="col-auto">
+            <label for="view_date" class="col-form-label small text-muted">View Date:</label>
+        </div>
+        <div class="col-auto">
+            <input id="view_date" type="date" name="date" class="form-control" value="{{ selected_date }}">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-secondary">Show</button>
+        </div>
+        {% if not is_today %}
+            <div class="col-auto">
+                <a href="/" class="btn btn-link btn-sm">Today</a>
+            </div>
+        {% endif %}
+    </form>
+
+    <div class="row justify-content-center mb-3 g-3">
+        <div class="col-md-4">
+            <div class="border rounded-3 bg-light p-3 h-100">
+                <div class="text-muted small">Completion ({{ selected_date }})</div>
+                <div class="fs-4 fw-bold">{{ done_tasks }} / {{ total_tasks }} ({{ completion_pct }}%)</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded-3 bg-light p-3 h-100">
+                <div class="text-muted small">70% Threshold</div>
+                <div class="fs-4 fw-bold">
+                    {% if goal_met_today %}
+                        Achieved
+                    {% else %}
+                        Not Yet
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded-3 bg-light p-3 h-100">
+                <div class="text-muted small">Current Streak</div>
+                <div class="fs-4 fw-bold">{{ streak }} day(s)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="progress mb-4" style="height: 22px;" role="progressbar" aria-valuenow="{{ completion_pct }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar {% if goal_met_today %}bg-success{% else %}bg-primary{% endif %}" style="width: {{ completion_pct }}%;">
+            {{ completion_pct }}%
+        </div>
+    </div>
+
+    <form action="/add" method="post" class="row justify-content-center g-2 mb-4">
+        <div class="col-sm-7 col-md-6">
+            <input type="text"
+                   name="title"
+                   class="form-control"
+                   placeholder="{% if not is_today %}Adding tasks is only available for today ({{ today }}){% else %}Add a task for today...{% endif %}"
+                   {% if not is_today %}disabled{% else %}required autofocus{% endif %}>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" {% if not is_today %}disabled{% endif %}>Add Task</button>
+        </div>
+    </form>
+
+    {% if tasks %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle border">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-start">Task</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                        <tr>
+                            <td class="text-start">
+                                <form action="/edit/{{ task.id }}" method="post" class="d-flex gap-2 align-items-center edit-task-form">
+                                    <input type="text"
+                                           name="title"
+                                           data-original-title="{{ task.title }}"
+                                           class="form-control form-control-sm task-title-input {% if task.is_done == 1 %}text-decoration-line-through text-muted{% endif %}"
+                                           value="{{ task.title }}"
+                                           required>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary save-task-btn" disabled>Save</button>
+                                </form>
+                            </td>
+                            <td>
+                                {% if task.is_done == 1 %}
+                                    <span class="badge bg-success">Done</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form action="/toggle/{{ task.id }}" method="post" class="d-inline">
+                                    <button type="submit"
+                                            class="btn btn-sm {% if task.is_done == 1 %}btn-outline-secondary{% else %}btn-outline-success{% endif %}"
+                                            {% if not is_today %}disabled{% endif %}>
+                                        {% if task.is_done == 1 %}Undo{% else %}Complete{% endif %}
+                                    </button>
+                                </form>
+
+                                <form action="/delete/{{ task.id }}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" {% if not is_today %}disabled{% endif %}>Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="border rounded-3 p-4 text-muted">
+            No tasks recorded for {{ selected_date }}.
+        </div>
+    {% endif %}
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            document.querySelectorAll(".edit-task-form").forEach(function (form) {
+                const input = form.querySelector(".task-title-input");
+                const saveBtn = form.querySelector(".save-task-btn");
+                if (!input || !saveBtn) {
+                    return;
+                }
+
+                const originalTitle = (input.dataset.originalTitle || "").trim();
+
+                function syncSaveButton() {
+                    const currentTitle = input.value.trim();
+                    saveBtn.disabled = (currentTitle.length === 0) || (currentTitle === originalTitle);
+                }
+
+                syncSaveButton();
+                input.addEventListener("input", syncSaveButton);
+
+                form.addEventListener("submit", function (event) {
+                    const currentTitle = input.value.trim();
+                    if (currentTitle.length === 0 || currentTitle === originalTitle) {
+                        event.preventDefault();
+                    }
+                });
+            });
+        });
+    </script>
+{% endblock %}

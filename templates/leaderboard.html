@@ -1,0 +1,136 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Leaderboard
+{% endblock %}
+
+{% block main %}
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+        <div class="text-start">
+            <h1 class="h2 mb-1">Leaderboard</h1>
+            <div class="text-muted small">Click any user or "Details" to expand extra performance statistics</div>
+        </div>
+        <span class="badge bg-dark fs-6 px-3 py-2">
+            {{ rankings | length }} Participant(s)
+        </span>
+    </div>
+
+    {% if rankings %}
+        <div class="row justify-content-center mb-4 g-3">
+            {% for row in rankings[:3] %}
+                <div class="col-md-4">
+                    <div class="border rounded-3 bg-light p-3 h-100 {% if row.user_id == current_user_id %}border-primary{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge {% if loop.index == 1 %}bg-warning text-dark{% elif loop.index == 2 %}bg-secondary{% else %}bg-info text-dark{% endif %}">
+                                #{{ row.rank }}
+                            </span>
+                            {% if row.user_id == current_user_id %}
+                                <span class="badge bg-primary">You</span>
+                            {% endif %}
+                        </div>
+                        <div class="fs-5 fw-bold">{{ row.username }}</div>
+                        <div class="text-muted small mt-1">
+                            Streak: <strong>{{ row.streak }}d</strong> • 70%+ Days: <strong>{{ row.qualified_days }}</strong> • Done: <strong>{{ row.done_tasks }}</strong>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle border">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rank</th>
+                        <th class="text-start">User</th>
+                        <th>Current Streak</th>
+                        <th>70%+ Days</th>
+                        <th>Completed Tasks</th>
+                        <th>Avg. Daily %</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rankings %}
+                        <tr class="{% if row.user_id == current_user_id %}table-primary fw-bold{% endif %}">
+                            <td>
+                                <span class="badge {% if row.rank == 1 %}bg-warning text-dark{% elif row.rank == 2 %}bg-secondary{% elif row.rank == 3 %}bg-info text-dark{% else %}bg-light text-dark border{% endif %}">
+                                    #{{ row.rank }}
+                                </span>
+                            </td>
+                            <td class="text-start">
+                                <button type="button"
+                                        class="btn btn-link p-0 text-decoration-none fw-bold text-dark"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#user-details-{{ row.user_id }}"
+                                        aria-expanded="false"
+                                        aria-controls="user-details-{{ row.user_id }}">
+                                    {{ row.username }}
+                                </button>
+                                {% if row.user_id == current_user_id %}
+                                    <span class="badge bg-primary ms-1">You</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if row.streak > 0 %}bg-success{% else %}bg-secondary{% endif %}">
+                                    {{ row.streak }} day(s)
+                                </span>
+                            </td>
+                            <td>{{ row.qualified_days }}</td>
+                            <td>{{ row.done_tasks }}</td>
+                            <td>{{ row.avg_daily_pct }}%</td>
+                            <td>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#user-details-{{ row.user_id }}"
+                                        aria-expanded="false"
+                                        aria-controls="user-details-{{ row.user_id }}">
+                                    Details
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="collapse bg-light" id="user-details-{{ row.user_id }}">
+                            <td colspan="7" class="text-start p-3">
+                                <div class="row g-2 small">
+                                    <div class="col-sm-6 col-md-3">
+                                        <span class="text-muted">Total Tasks:</span>
+                                        <strong>{{ row.done_tasks }} / {{ row.total_tasks }}</strong>
+                                    </div>
+                                    <div class="col-sm-6 col-md-3">
+                                        <span class="text-muted">Pending Tasks:</span>
+                                        <strong>{{ row.pending_tasks }}</strong>
+                                    </div>
+                                    <div class="col-sm-6 col-md-3">
+                                        <span class="text-muted">Overall Completion:</span>
+                                        <strong>{{ row.overall_completion_pct }}%</strong>
+                                    </div>
+                                    <div class="col-sm-6 col-md-3">
+                                        <span class="text-muted">Active Days:</span>
+                                        <strong>{{ row.qualified_days }} / {{ row.recorded_days }}</strong>
+                                    </div>
+                                    <div class="col-sm-6 col-md-6">
+                                        <span class="text-muted">Best Day:</span>
+                                        {% if row.best_day_date %}
+                                            <strong>{{ row.best_day_pct }}%</strong> <span class="text-muted">({{ row.best_day_date }})</span>
+                                        {% else %}
+                                            <strong>N/A</strong>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-sm-6 col-md-6">
+                                        <span class="text-muted">Last Active Date:</span>
+                                        <strong>{{ row.last_active_date or "No activity yet" }}</strong>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="border rounded-3 p-4 text-muted">
+            No users found on the leaderboard yet.
+        </div>
+    {% endif %}
+{% endblock %}
