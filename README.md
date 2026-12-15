@@ -19,7 +19,7 @@
 ## Tech Stack
 - **Frontend:** HTML5, CSS3, JavaScript
 - **Backend:** Python, Flask
-- **Database / Storage:** SQLite / `localStorage`
+- **Database / Storage:** SQLite
 
 ---
 
